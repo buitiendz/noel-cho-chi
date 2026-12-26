@@ -606,14 +606,8 @@
   <canvas id="snow-canvas" aria-hidden="true"></canvas>
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
-  <!-- Background Music -->
-  <audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
-
-  <!-- Music Toggle -->
-  <button class="music-btn" id="music-btn" type="button" aria-label="Bật hoặc tắt nhạc Giáng sinh">
-    <span class="music-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-    <span id="music-label">Bật nhạc</span>
-  </button>
+  <!-- Background Music (auto-loop) -->
+  <audio id="bg-music" src="music.mp3" autoplay loop preload="auto" playsinline></audio>
 
   <main>
     <!-- STAGE 1: GIFT BOX -->
@@ -1170,12 +1164,9 @@
         initSnow();
       });
 
-      // Custom Background Music (music.mp3) + Pop Chime SFX
+      // Custom Background Music (music.mp3, auto-play & loop) + Pop Chime SFX
       const bgMusic = document.getElementById("bg-music");
-      const musicBtn = document.getElementById("music-btn");
-      const musicLabel = document.getElementById("music-label");
       let audioCtx = null;
-      let musicPlaying = false;
 
       const N = {
         C5: 523.25, E5: 659.25, G5: 783.99,
@@ -1227,37 +1218,21 @@
       }
 
       function startMusic() {
+        bgMusic.loop = true;
         bgMusic.volume = 0.85;
-        const playPromise = bgMusic.play();
-        if (playPromise && typeof playPromise.then === "function") {
-          playPromise
-            .then(() => {
-              musicPlaying = true;
-              musicBtn.classList.add("playing");
-              musicLabel.textContent = "Tắt nhạc";
-            })
-            .catch(() => {
-              musicPlaying = false;
-              musicBtn.classList.remove("playing");
-              musicLabel.textContent = "Bật nhạc";
-            });
-        } else {
-          musicPlaying = true;
-          musicBtn.classList.add("playing");
-          musicLabel.textContent = "Tắt nhạc";
+        if (!bgMusic.paused) return;
+        const p = bgMusic.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {});
         }
       }
 
-      function stopMusic() {
-        bgMusic.pause();
-        musicPlaying = false;
-        musicBtn.classList.remove("playing");
-        musicLabel.textContent = "Bật nhạc";
-      }
+      // Try autoplay immediately on page load
+      startMusic();
 
-      musicBtn.addEventListener("click", () => {
-        if (musicPlaying) stopMusic();
-        else startMusic();
+      // Fallback for browsers that block unmuted autoplay until first interaction
+      ["pointerdown", "touchstart", "click", "keydown"].forEach((evt) => {
+        document.addEventListener(evt, startMusic, { passive: true });
       });
 
       // Scene transitions

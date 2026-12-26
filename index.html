@@ -606,6 +606,9 @@
   <canvas id="snow-canvas" aria-hidden="true"></canvas>
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
+  <!-- Background Music -->
+  <audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
+
   <!-- Music Toggle -->
   <button class="music-btn" id="music-btn" type="button" aria-label="Bật hoặc tắt nhạc Giáng sinh">
     <span class="music-bars" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -1167,34 +1170,16 @@
         initSnow();
       });
 
-      // Synthesized Cheerful Christmas Music Box (Jingle Bells + We Wish You a Merry Christmas)
+      // Custom Background Music (music.mp3) + Pop Chime SFX
+      const bgMusic = document.getElementById("bg-music");
       const musicBtn = document.getElementById("music-btn");
       const musicLabel = document.getElementById("music-label");
       let audioCtx = null;
       let musicPlaying = false;
-      let melodyTimer = null;
-      let noteIndex = 0;
 
       const N = {
-        C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
-        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, R: 0,
+        C5: 523.25, E5: 659.25, G5: 783.99,
       };
-      // Jingle Bells chorus + cheerful ending
-      const melody = [
-        [N.E5, 0.25], [N.E5, 0.25], [N.E5, 0.5],
-        [N.E5, 0.25], [N.E5, 0.25], [N.E5, 0.5],
-        [N.E5, 0.25], [N.G5, 0.25], [N.C5, 0.35], [N.D5, 0.15], [N.E5, 0.9],
-        [N.F5, 0.25], [N.F5, 0.25], [N.F5, 0.35], [N.F5, 0.15],
-        [N.F5, 0.25], [N.E5, 0.25], [N.E5, 0.25], [N.E5, 0.13], [N.E5, 0.12],
-        [N.E5, 0.25], [N.D5, 0.25], [N.D5, 0.25], [N.E5, 0.25], [N.D5, 0.5], [N.G5, 0.5],
-        [N.E5, 0.25], [N.E5, 0.25], [N.E5, 0.5],
-        [N.E5, 0.25], [N.E5, 0.25], [N.E5, 0.5],
-        [N.E5, 0.25], [N.G5, 0.25], [N.C5, 0.35], [N.D5, 0.15], [N.E5, 0.9],
-        [N.F5, 0.25], [N.F5, 0.25], [N.F5, 0.35], [N.F5, 0.15],
-        [N.F5, 0.25], [N.E5, 0.25], [N.E5, 0.25], [N.E5, 0.13], [N.E5, 0.12],
-        [N.G5, 0.25], [N.G5, 0.25], [N.F5, 0.25], [N.D5, 0.25], [N.C5, 1.0],
-        [N.R, 0.4],
-      ];
 
       function ensureAudio() {
         if (!audioCtx) {
@@ -1218,12 +1203,12 @@
         osc2.frequency.setValueAtTime(freq * 2, now);
 
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+        gain.gain.linearRampToValueAtTime(0.09, now + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0008, now + duration + 0.35);
 
         osc1.connect(gain);
         const g2 = audioCtx.createGain();
-        g2.gain.value = 0.28;
+        g2.gain.value = 0.25;
         osc2.connect(g2);
         g2.connect(gain);
         gain.connect(audioCtx.destination);
@@ -1237,30 +1222,35 @@
       function playPopChime() {
         ensureAudio();
         [N.C5, N.E5, N.G5, N.C5 * 2].forEach((f, idx) => {
-          setTimeout(() => playBell(f, 0.32), idx * 75);
+          setTimeout(() => playBell(f, 0.28), idx * 70);
         });
       }
 
-      function stepMelody() {
-        if (!musicPlaying) return;
-        const [freq, dur] = melody[noteIndex];
-        playBell(freq, dur);
-        noteIndex = (noteIndex + 1) % melody.length;
-        melodyTimer = setTimeout(stepMelody, dur * 880);
-      }
-
       function startMusic() {
-        ensureAudio();
-        if (musicPlaying) return;
-        musicPlaying = true;
-        musicBtn.classList.add("playing");
-        musicLabel.textContent = "Tắt nhạc";
-        stepMelody();
+        bgMusic.volume = 0.85;
+        const playPromise = bgMusic.play();
+        if (playPromise && typeof playPromise.then === "function") {
+          playPromise
+            .then(() => {
+              musicPlaying = true;
+              musicBtn.classList.add("playing");
+              musicLabel.textContent = "Tắt nhạc";
+            })
+            .catch(() => {
+              musicPlaying = false;
+              musicBtn.classList.remove("playing");
+              musicLabel.textContent = "Bật nhạc";
+            });
+        } else {
+          musicPlaying = true;
+          musicBtn.classList.add("playing");
+          musicLabel.textContent = "Tắt nhạc";
+        }
       }
 
       function stopMusic() {
+        bgMusic.pause();
         musicPlaying = false;
-        clearTimeout(melodyTimer);
         musicBtn.classList.remove("playing");
         musicLabel.textContent = "Bật nhạc";
       }
